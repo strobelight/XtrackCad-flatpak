@@ -46,8 +46,6 @@ jobs:
         include:
           - arch: amd64
             runner: ubuntu-26.04
-          - arch: arm64
-            runner: ubuntu-26.04-arm
     runs-on: ${{ matrix.runner }}
 
     steps:
