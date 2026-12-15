@@ -6,13 +6,12 @@ on:
     inputs:
       version:
         description: 'Branch or Tag to build'
-        default: 'GTK3V2MAIN'
+        default: 'default'
         #default: 'KensTest'
         required: true
         type: choice
         # dropdown avoids mis-spelling the branch
         options:
-          - GTK3V2MAIN
           - default
           - KensTest
           - v5.3.1
@@ -130,8 +129,8 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$SF_SSH_KEY" > ~/.ssh/sourceforge_key
           chmod 600 ~/.ssh/sourceforge_key
-          ssh-keyscan hg.code.sf.net >> ~/.ssh/known_hosts
-          ssh-keyscan frs.sourceforge.net >> ~/.ssh/known_hosts
+          #ssh-keyscan hg.code.sf.net >> ~/.ssh/known_hosts
+          #ssh-keyscan frs.sourceforge.net >> ~/.ssh/known_hosts
           eval "$(ssh-agent -a $SSH_AUTH_SOCK)"
           ssh-add ~/.ssh/sourceforge_key
 
