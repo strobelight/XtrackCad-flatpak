@@ -1,18 +1,17 @@
-name: Test Build a test flatpak
-run-name: Test Build ${{ inputs.version }} test flatpak
+name: Test Build a test flatpak (x86_64)
+run-name: Test Build ${{ inputs.version }} test flatpak (x86_64)
 
 on:
   workflow_dispatch:
     inputs:
       version:
         description: 'Branch or Tag to build'
-        default: 'GTK3V2MAIN'
+        default: 'default'
         #default: 'KensTest'
         required: true
         type: choice
         # dropdown avoids mis-spelling the branch
         options:
-          - GTK3V2MAIN
           - default
           - KensTest
           - v5.3.1
@@ -42,13 +41,14 @@ jobs:
   build:
     strategy:
       matrix:
-        arch: [ amd64, arm64 ]
+        arch: [ amd64 ]
         include:
           - arch: amd64
             runner: ubuntu-26.04
-          - arch: arm64
-            runner: ubuntu-26.04-arm
     runs-on: ${{ matrix.runner }}
+
+    permissions:
+      contents: write
 
     steps:
       - name: Inputs
@@ -133,7 +133,7 @@ jobs:
           printf '%s\n' "$SF_SSH_KEY" > ~/.ssh/sourceforge_key
           chmod 600 ~/.ssh/sourceforge_key
           ssh-keyscan hg.code.sf.net >> ~/.ssh/known_hosts
-          ssh-keyscan frs.sourceforge.net >> ~/.ssh/known_hosts
+          ssh-keyscan frs.sourceforge.net >> ~/.ssh/known_hosts || true
           eval "$(ssh-agent -a $SSH_AUTH_SOCK)"
           ssh-add ~/.ssh/sourceforge_key
 
@@ -188,7 +188,8 @@ jobs:
       - name: Configure build
         if: ${{ steps.cache.outputs.cache-hit != 'true' }}
         run: |
-          XTRKCAD_CMAKE_EXTRA_FLAGS="-DXTRKCAD_FLATPAK_NOVERSION=1 -DXTRKCAD_APPEND_SRC_HASH=OFF -DFLATPAK_STATE_DIR=$(pwd)/.flatpak-workflow"
+          origXTRKCAD_CMAKE_EXTRA_FLAGS="-DXTRKCAD_FLATPAK_NOVERSION=1 -DXTRKCAD_APPEND_SRC_HASH=OFF -DFLATPAK_STATE_DIR=$(pwd)/.flatpak-workflow"
+          XTRKCAD_CMAKE_EXTRA_FLAGS="-DXTRKCAD_APPEND_SRC_HASH=OFF -DFLATPAK_STATE_DIR=$(pwd)/.flatpak-workflow"
           cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Debug -DXTRKCAD_BUILD_FLATPAK=1 $XTRKCAD_CMAKE_EXTRA_FLAGS repo
 
       - name: Build flatpak (no output for a while)
@@ -209,21 +210,23 @@ jobs:
           echo "============================================================================="
 
       - name: Upload to github (always)
-        uses: actions/upload-artifact@v5
         if: ${{ steps.cache.outputs.cache-hit != 'true' }}
-        with:
-          name: ${{ steps.fp_out.outputs.flatpak }}
-          path: build/${{ steps.fp_out.outputs.flatpak }}
-          retention-days: 5
-          overwrite: true
-          archive: false
+        env:
+          SOURCE: build/${{ steps.fp_out.outputs.flatpak }}
+          TAG: latest-build
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --title "Latest build" --notes "Automatically updated build"
+
+          gh release upload "$TAG" "$SOURCE#xtrkcad-x86_64.flatpak" --clobber
 
       - name: Upload to sourceforge (conditionally)
         if: ${{ env.SF_UPLOAD_FLAG == 'true' && steps.cache.outputs.cache-hit != 'true' }}
         env:
           SSH_AUTH_SOCK: /tmp/ssh_agent.sock
         run: |
-          scp build/${{ steps.fp_out.outputs.flatpak }} $SF_USER@frs.sourceforge.net:/home/pfs/project/xtrkcad-fork/$SF_UPLOAD_DIR/
+          scp build/${{ steps.fp_out.outputs.flatpak }} $SF_USER@frs.sourceforge.net:/home/pfs/project/xtrkcad-fork/$SF_UPLOAD_DIR/ || true
 
       - name: Save cache key
         uses: actions/cache/save@v5
