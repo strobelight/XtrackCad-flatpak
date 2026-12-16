@@ -215,6 +215,7 @@ jobs:
           SOURCE: build/${{ steps.fp_out.outputs.flatpak }}
           TAG: latest-build
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || \
             gh release create "$TAG" --title "Latest build" --notes "Automatically updated build"
