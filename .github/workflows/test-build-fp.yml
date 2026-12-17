@@ -221,13 +221,14 @@ jobs:
         run: |
           gh release delete "$TAG" --yes --cleanup-tag || true
           gh release view "$TAG" >/dev/null 2>&1 || \
-            gh release create "$TAG" --title "Latest build" --notes ""
+            gh release create "$TAG" --title "Latest development builds" --notes ""
 
-          printf 'Development builds:\n  xtrkcad-%s.x86_64.flatpak\n  xtrkcad-%s.aarch64.flatpak\n' \
+          printf '- xtrkcad-%s.x86_64.flatpak\n- xtrkcad-%s.aarch64.flatpak\n' \
             "$VERSIONHASH" "$VERSIONHASH" > release-notes.md
 
           gh release edit "$TAG" --notes-file release-notes.md
-          gh release upload "$TAG" "$SOURCE#xtrkcad-x86_64.flatpak" --clobber
+          cp "$SOURCE" xtrkcad-x86_64.flatpak
+          gh release upload "$TAG" xtrkcad-x86_64.flatpak --clobber
 
       - name: Upload to sourceforge (conditionally)
         if: ${{ env.SF_UPLOAD_FLAG == 'true' && steps.cache.outputs.cache-hit != 'true' }}
