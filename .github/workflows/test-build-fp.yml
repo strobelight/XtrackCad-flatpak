@@ -207,19 +207,26 @@ jobs:
           mv $FP_NAME xtrkcad-${VERSION}.${HASH}.${ARCH}.flatpak
           ls *flatpak
           echo "flatpak=$(ls *flatpak)" >> $GITHUB_OUTPUT
+          echo "versionhash=${VERSION}.${HASH}" >> $GITHUB_OUTPUT
           echo "============================================================================="
 
       - name: Upload to github (always)
         if: ${{ steps.cache.outputs.cache-hit != 'true' }}
         env:
           SOURCE: build/${{ steps.fp_out.outputs.flatpak }}
+          VERSIONHASH: ${{ steps.fp_out.outputs.versionhash }}
           TAG: latest-build
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          gh release delete "$TAG" --yes --cleanup-tag || true
           gh release view "$TAG" >/dev/null 2>&1 || \
-            gh release create "$TAG" --title "Latest build" --notes "Automatically updated build"
+            gh release create "$TAG" --title "Latest build" --notes ""
 
+          printf 'Development builds:\n  xtrkcad-%s.x86_64.flatpak\n  xtrkcad-%s.aarch64.flatpak\n' \
+            "$VERSIONHASH" "$VERSIONHASH" > release-notes.md
+
+          gh release edit "$TAG" --notes-file release-notes.md
           gh release upload "$TAG" "$SOURCE#xtrkcad-x86_64.flatpak" --clobber
 
       - name: Upload to sourceforge (conditionally)
