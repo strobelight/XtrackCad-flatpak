@@ -219,7 +219,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release delete "$TAG" --yes --cleanup-tag || true
+          #gh release delete "$TAG" --yes --cleanup-tag || true
           gh release view "$TAG" >/dev/null 2>&1 || \
             gh release create "$TAG" --title "Latest development builds" --notes ""
 
