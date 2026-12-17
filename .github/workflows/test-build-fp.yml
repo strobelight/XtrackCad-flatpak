@@ -223,11 +223,11 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 || \
             gh release create "$TAG" --title "Latest development builds" --notes ""
 
+          if [ "$SF_VERSION" = "default" ]; then
             printf -- 'This workflow built the following:\n- xtrkcad-%s.x86_64.flatpak\n- xtrkcad-%s.aarch64.flatpak\n\n_Ignore the source files below._' \
             "$VERSIONHASH" "$VERSIONHASH" > release-notes.md
 
-          gh release edit "$TAG" --notes-file release-notes.md
-          if [ "$SF_VERSION" = "default" ]; then
+            gh release edit "$TAG" --notes-file release-notes.md
             cp "$SOURCE" xtrkcad-x86_64.flatpak
             gh release upload "$TAG" xtrkcad-x86_64.flatpak --clobber
           else
